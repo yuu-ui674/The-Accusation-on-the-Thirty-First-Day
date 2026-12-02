@@ -1,0 +1,437 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  background: #111318;
+  color: #f4f1ea;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", serif;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* タイトル画面 */
+#title-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.title-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, #2d2642 0%, #7d4854 45%, #d98254 75%, #233029 75%, #16211c 100%);
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+  filter: brightness(0.85);
+}
+
+.title-overlay {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 24px;
+  background: rgba(15, 16, 22, 0.45);
+  border: 1px solid rgba(255, 240, 220, 0.25);
+  border-radius: 8px;
+  backdrop-filter: blur(2px);
+}
+
+.title-sub {
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  color: #f0d7b8;
+  margin-bottom: 10px;
+}
+
+.title-logo {
+  font-size: clamp(32px, 6vw, 56px);
+  letter-spacing: 0.18em;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+  margin-bottom: 28px;
+}
+
+.title-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 240px;
+  margin: 0 auto;
+}
+
+.menu-btn {
+  padding: 12px 16px;
+  font-size: 17px;
+  font-family: inherit;
+  color: #f8f4ec;
+  background: rgba(24, 28, 36, 0.85);
+  border: 2px solid #c7b299;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.15s;
+}
+
+.menu-btn:hover, .menu-btn:active {
+  background: #47362b;
+  transform: scale(1.02);
+}
+
+/* Canvas */
+#game-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* HUD */
+#hud {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-left, .hud-right {
+  pointer-events: auto;
+}
+
+.hud-left {
+  background: rgba(18, 20, 26, 0.82);
+  border: 2px solid #b8a68e;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-family: sans-serif;
+  font-size: 14px;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-row + .hud-row {
+  margin-top: 6px;
+}
+
+#hud-day {
+  font-weight: bold;
+  color: #ffd384;
+}
+
+.stamina-bar {
+  width: 110px;
+  height: 12px;
+  background: #333;
+  border: 1px solid #999;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+#stamina-fill {
+  width: 100%;
+  height: 100%;
+  background: #58c96b;
+  transition: width 0.15s;
+}
+
+.hud-right {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.hud-btn {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #f4f1ea;
+  background: rgba(18, 20, 26, 0.85);
+  border: 2px solid #b8a68e;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* タッチ操作パッド */
+#touch-controls {
+  position: fixed;
+  bottom: 18px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 9;
+}
+
+.dpad, .action-pads {
+  pointer-events: auto;
+}
+
+.dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.dpad-mid {
+  display: flex;
+  gap: 4px;
+}
+
+.pad-btn, .act-btn {
+  background: rgba(20, 22, 28, 0.65);
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.pad-btn {
+  width: 48px;
+  height: 48px;
+}
+
+.action-pads {
+  display: flex;
+  gap: 10px;
+}
+
+.act-btn {
+  padding: 14px 16px;
+  font-size: 14px;
+}
+
+.act-btn.primary {
+  background: rgba(155, 76, 48, 0.82);
+  border-color: #f3c49d;
+}
+
+/* 会話ウィンドウ */
+#dialogue-box {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 720px);
+  background: rgba(16, 18, 24, 0.94);
+  border: 3px solid #d4c3a3;
+  border-radius: 8px;
+  padding: 16px 20px;
+  z-index: 25;
+  cursor: pointer;
+}
+
+#dialogue-speaker {
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffd384;
+  margin-bottom: 8px;
+}
+
+#dialogue-text {
+  font-size: 16px;
+  line-height: 1.7;
+  min-height: 54px;
+}
+
+.dialogue-next {
+  text-align: right;
+  font-size: 12px;
+  color: #bdb3a3;
+  margin-top: 8px;
+}
+
+/* モーダル共通 */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+  padding: 16px;
+}
+
+.modal-box {
+  width: min(94vw, 460px);
+  max-height: 86vh;
+  overflow-y: auto;
+  background: #1c1f27;
+  border: 2px solid #c7b299;
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.modal-box.wide {
+  width: min(94vw, 680px);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.small-note {
+  font-size: 13px;
+  color: #ccc;
+  margin: 10px 0 14px;
+  line-height: 1.5;
+}
+
+#input-player-name {
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  border-radius: 4px;
+  border: 1px solid #999;
+  margin-bottom: 16px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.primary-btn, .sub-btn {
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  border: none;
+}
+
+.primary-btn {
+  background: #b85d3b;
+  color: #fff;
+}
+
+.sub-btn {
+  background: #3a404d;
+  color: #fff;
+}
+
+.howto-list {
+  margin-left: 18px;
+  line-height: 1.8;
+  font-size: 14px;
+  font-family: sans-serif;
+}
+
+/* 手帳タブ */
+.tab-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.tab-btn {
+  padding: 7px 12px;
+  background: #2b303c;
+  color: #eee;
+  border: 1px solid #666;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.tab-btn.active {
+  background: #c7b299;
+  color: #111;
+  font-weight: bold;
+}
+
+.tab-btn.danger {
+  border-color: #d96b6b;
+  color: #ffb3b3;
+}
+
+.tab-content {
+  font-family: sans-serif;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.list-card {
+  background: #262a34;
+  border: 1px solid #444a58;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* デバッグパネル */
+#debug-panel {
+  position: fixed;
+  top: 66px;
+  right: 12px;
+  width: 240px;
+  background: rgba(15, 18, 24, 0.94);
+  border: 2px solid #6bd98e;
+  border-radius: 8px;
+  padding: 10px;
+  z-index: 40;
+  font-family: sans-serif;
+  font-size: 12px;
+}
+
+.debug-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.debug-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.debug-grid button {
+  padding: 6px 8px;
+  background: #25332b;
+  color: #e8ffef;
+  border: 1px solid #4d8a64;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+}
