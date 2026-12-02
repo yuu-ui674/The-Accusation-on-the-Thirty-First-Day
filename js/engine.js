@@ -1,39 +1,47 @@
 const Engine = {
   canvas: null,
-  ctx: null,
+  scene: null,
+  camera: null,
+  renderer: null,
+  ambientLight: null,
+  dirLight: null,
+
   keys: {},
   touchDir: null,
   touchDash: false,
+
   assets: {
     buildings: null,
     charsBasic: null,
     charsJobs: null
   },
 
-  // 各シート内の切り出し座標（比率指定なので画像サイズが変わってもズレません）
+  worldGroup: null,
+  playerMesh: null,
+  npcMeshes: {},
+  currentRenderedMap: null,
+
   sprites: {
-    // buildings.jpg (上段3棟・下段4棟)
     buildings: {
-      kominka:  { sheet: "buildings", rx: 0.05, ry: 0.04, rw: 0.33, rh: 0.42 }, // 古民家（祖父の家・見晴らし小屋）
-      shop:     { sheet: "buildings", rx: 0.44, ry: 0.06, rw: 0.25, rh: 0.38 }, // よろずや（雑貨屋）
-      shokudo:  { sheet: "buildings", rx: 0.44, ry: 0.06, rw: 0.25, rh: 0.38 }, // さぎり食堂（商店タイプ流用）
-      police:   { sheet: "buildings", rx: 0.74, ry: 0.10, rw: 0.21, rh: 0.33 }, // 駐在所
-      shrine:   { sheet: "buildings", rx: 0.05, ry: 0.56, rw: 0.21, rh: 0.35 }, // 狭霧神社
-      ryokan:   { sheet: "buildings", rx: 0.29, ry: 0.53, rw: 0.19, rh: 0.38 }, // 霧見旅館
-      clinic:   { sheet: "buildings", rx: 0.77, ry: 0.52, rw: 0.18, rh: 0.38 }  // 狭霧診療所
+      kominka:  { sheet: "buildings", rx: 0.05, ry: 0.04, rw: 0.33, rh: 0.42 },
+      shop:     { sheet: "buildings", rx: 0.44, ry: 0.06, rw: 0.25, rh: 0.38 },
+      shokudo:  { sheet: "buildings", rx: 0.44, ry: 0.06, rw: 0.25, rh: 0.38 },
+      police:   { sheet: "buildings", rx: 0.74, ry: 0.10, rw: 0.21, rh: 0.33 },
+      shrine:   { sheet: "buildings", rx: 0.05, ry: 0.56, rw: 0.21, rh: 0.35 },
+      ryokan:   { sheet: "buildings", rx: 0.29, ry: 0.53, rw: 0.19, rh: 0.38 },
+      clinic:   { sheet: "buildings", rx: 0.77, ry: 0.52, rw: 0.18, rh: 0.38 }
     },
-    // chars_basic.jpg & chars_jobs.jpg の正面立ちポーズ座標
     chars: {
-      player:        { sheet: "charsBasic", rx: 0.008, ry: 0.03, rw: 0.052, rh: 0.17 }, // 蒼井 湊
-      shinohara:     { sheet: "charsBasic", rx: 0.350, ry: 0.03, rw: 0.052, rh: 0.17 }, // 篠原 誠一
-      ume:           { sheet: "charsBasic", rx: 0.685, ry: 0.03, rw: 0.052, rh: 0.17 }, // 高橋 ウメ
-      yui:           { sheet: "charsBasic", rx: 0.008, ry: 0.55, rw: 0.052, rh: 0.16 }, // 田辺 結衣
-      hunter:        { sheet: "charsBasic", rx: 0.350, ry: 0.62, rw: 0.072, rh: 0.28 }, // 林 宗助（汎用おじさん）
-      shopkeeper:    { sheet: "charsJobs",  rx: 0.025, ry: 0.05, rw: 0.062, rh: 0.19 }, // 雑貨屋の店主
-      shokudo_staff: { sheet: "charsJobs",  rx: 0.225, ry: 0.05, rw: 0.062, rh: 0.19 }, // 食堂の店員
-      nurse:         { sheet: "charsJobs",  rx: 0.425, ry: 0.05, rw: 0.062, rh: 0.19 }, // 診療所の看護師
-      shiori:        { sheet: "charsJobs",  rx: 0.618, ry: 0.05, rw: 0.062, rh: 0.19 }, // 神谷 栞（巫女）
-      shizuka:       { sheet: "charsJobs",  rx: 0.805, ry: 0.05, rw: 0.062, rh: 0.19 }  // 水野 静香（女将）
+      player:        { sheet: "charsBasic", rx: 0.008, ry: 0.03, rw: 0.052, rh: 0.17 },
+      shinohara:     { sheet: "charsBasic", rx: 0.350, ry: 0.03, rw: 0.052, rh: 0.17 },
+      ume:           { sheet: "charsBasic", rx: 0.685, ry: 0.03, rw: 0.052, rh: 0.17 },
+      yui:           { sheet: "charsBasic", rx: 0.008, ry: 0.55, rw: 0.052, rh: 0.16 },
+      hunter:        { sheet: "charsBasic", rx: 0.350, ry: 0.62, rw: 0.072, rh: 0.28 },
+      shopkeeper:    { sheet: "charsJobs",  rx: 0.025, ry: 0.05, rw: 0.062, rh: 0.19 },
+      shokudo_staff: { sheet: "charsJobs",  rx: 0.225, ry: 0.05, rw: 0.062, rh: 0.19 },
+      nurse:         { sheet: "charsJobs",  rx: 0.425, ry: 0.05, rw: 0.062, rh: 0.19 },
+      shiori:        { sheet: "charsJobs",  rx: 0.618, ry: 0.05, rw: 0.062, rh: 0.19 },
+      shizuka:       { sheet: "charsJobs",  rx: 0.805, ry: 0.05, rw: 0.062, rh: 0.19 }
     }
   },
 
@@ -44,25 +52,47 @@ const Engine = {
     h: 22,
     dir: "down",
     step: 0,
-    speed: 2.4,
-    dashSpeed: 4.2
+    speed: 2.5,
+    dashSpeed: 4.4
   },
 
   init() {
     this.canvas = document.getElementById("game-canvas");
-    this.ctx = this.canvas.getContext("2d");
-    this.resize();
+
+    // Three.js シーン構築（2.5D HD-2D風）
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x8fa399);
+    this.scene.fog = new THREE.FogExp2(0x8fa399, 0.024);
+
+    this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 150);
+
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false });
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    this.scene.add(this.ambientLight);
+
+    this.dirLight = new THREE.DirectionalLight(0xfff4e0, 0.85);
+    this.dirLight.position.set(16, 28, 18);
+    this.dirLight.castShadow = true;
+    this.scene.add(this.dirLight);
+
+    this.worldGroup = new THREE.Group();
+    this.scene.add(this.worldGroup);
+
     window.addEventListener("resize", () => this.resize());
     this.loadAssets();
   },
 
   resize() {
-    this.canvas.width = window.innerWidth;
-    this.canvas.height = window.innerHeight;
-    this.ctx.imageSmoothingEnabled = false;
+    if (!this.renderer || !this.camera) return;
+    this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
   },
 
-  // JPGの白背景（#FFFFFF付近）を自動で透明化するヘルパー
   makeWhiteTransparent(img) {
     const off = document.createElement("canvas");
     off.width = img.naturalWidth || img.width;
@@ -73,13 +103,61 @@ const Engine = {
     const imgData = octx.getImageData(0, 0, off.width, off.height);
     const d = imgData.data;
     for (let i = 0; i < d.length; i += 4) {
-      // 白〜ごく薄いグレー（JPEG圧縮ノイズ含む）を透明にする
-      if (d[i] > 238 && d[i + 1] > 238 && d[i + 2] > 238) {
+      if (d[i] > 236 && d[i + 1] > 236 && d[i + 2] > 236) {
         d[i + 3] = 0;
       }
     }
     octx.putImageData(imgData, 0, 0);
     return off;
+  },
+
+  // スプライトシートから1パーツ切り出してThree.jsテクスチャ生成
+  createSpriteTexture(spriteDef, fallbackColor) {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+
+    const sheet = spriteDef ? this.assets[spriteDef.sheet] : null;
+    if (sheet) {
+      ctx.drawImage(
+        sheet,
+        sheet.width * spriteDef.rx,
+        sheet.height * spriteDef.ry,
+        sheet.width * spriteDef.rw,
+        sheet.height * spriteDef.rh,
+        0,
+        0,
+        128,
+        128
+      );
+    } else {
+      ctx.fillStyle = fallbackColor || "#4a7cc7";
+      ctx.fillRect(36, 36, 56, 88);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    return tex;
+  },
+
+  // 頭上の名前ラベル用テクスチャ
+  createLabelTexture(text, bgColor = "rgba(15, 19, 17, 0.72)", textColor = "#fff8dc") {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 48;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(16, 6, 224, 34);
+    ctx.fillStyle = textColor;
+    ctx.font = "bold 20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 128, 24);
+    const tex = new THREE.CanvasTexture(c);
+    return tex;
   },
 
   loadAssets() {
@@ -90,11 +168,21 @@ const Engine = {
     };
     titleImg.src = "assets/title_bg.jpg";
 
+    let loadedCount = 0;
+    const onAllLoaded = () => {
+      loadedCount++;
+      if (loadedCount >= 3) {
+        this.currentRenderedMap = null; // 読み込み完了後に3Dワールドを再構築
+      }
+    };
+
     const loadTransparentSheet = (key, src) => {
       const img = new Image();
       img.onload = () => {
         this.assets[key] = this.makeWhiteTransparent(img);
+        onAllLoaded();
       };
+      img.onerror = () => onAllLoaded();
       img.src = src;
     };
 
@@ -107,10 +195,214 @@ const Engine = {
     return MAPS_DB[GameState.mapId] || MAPS_DB.village;
   },
 
+  // 地形の高さ（Y座標）を計算：狭霧村の段差＆裏山の急勾配を3D表現
+  getTerrainHeight(mapId, tx, ty) {
+    if (mapId === "mountain") {
+      // 奥（tyが小さいほど）へ行くほど急峻に登っていく山道
+      const slope = Math.max(0, (21 - ty) * 0.34);
+      const ridge = Math.abs(tx - 12) > 3 ? 0.55 : 0; // 道から外れると少し高い土手
+      return slope + ridge;
+    } else {
+      // 狭霧村・麓：北側（神社・旅館エリア）が少し高い段丘、南側に川
+      if (ty < 4) return 0.75;
+      if (ty >= 19) return -0.35; // 川辺
+      return 0;
+    }
+  },
+
+  build3DWorld(mapId) {
+    while (this.worldGroup.children.length > 0) {
+      this.worldGroup.remove(this.worldGroup.children[0]);
+    }
+    this.npcMeshes = {};
+
+    const map = MAPS_DB[mapId] || MAPS_DB.village;
+
+    // 1. 立体タイル地形（段差と斜面）
+    const boxGeo = new THREE.BoxGeometry(1, 2.4, 1);
+    const grassMat = new THREE.MeshLambertMaterial({ color: mapId === "mountain" ? 0x385233 : 0x456b3c });
+    const grassAltMat = new THREE.MeshLambertMaterial({ color: mapId === "mountain" ? 0x31492d : 0x3e6136 });
+    const pathMat = new THREE.MeshLambertMaterial({ color: 0x8a7554 });
+    const waterMat = new THREE.MeshLambertMaterial({ color: 0x2c637a });
+    const bridgeMat = new THREE.MeshLambertMaterial({ color: 0x6b4728 });
+
+    for (let ty = 0; ty < map.height; ty++) {
+      for (let tx = 0; tx < map.width; tx++) {
+        const h = this.getTerrainHeight(mapId, tx, ty);
+        let mat = (tx + ty) % 2 === 0 ? grassMat : grassAltMat;
+
+        if (mapId === "village") {
+          // 村の道
+          const isRoad =
+            (ty >= 8 && ty <= 9 && tx >= 4 && tx <= 31) ||
+            (tx >= 17 && tx <= 18 && ty >= 1 && ty <= 19) ||
+            (ty >= 16 && ty <= 17 && tx >= 4 && tx <= 27);
+          if (isRoad) mat = pathMat;
+          // 村外れの川と吊り橋（10日目以降崩落）
+          if (ty >= 19) {
+            if (tx >= 17 && tx <= 18 && !GameState.bridgeBroken) {
+              mat = bridgeMat;
+            } else {
+              mat = waterMat;
+            }
+          }
+        } else {
+          // 裏山・中腹の登山道
+          if (tx >= 11 && tx <= 13 && ty >= 4) {
+            mat = pathMat;
+          }
+        }
+
+        const tile = new THREE.Mesh(boxGeo, mat);
+        tile.position.set(tx + 0.5, h - 1.2, ty + 0.5);
+        tile.receiveShadow = true;
+        this.worldGroup.add(tile);
+
+        // 外周や山の斜面に立体的な杉の木を自動配置
+        const isEdge = tx === 0 || tx === map.width - 1 || ty === 0;
+        const isMountainTree =
+          mapId === "mountain" && (tx < 9 || tx > 15) && (tx + ty * 3) % 4 === 0;
+        if (isEdge || isMountainTree) {
+          this.addPineTree(tx + 0.5, h, ty + 0.5);
+        }
+      }
+    }
+
+    // 2. ワープ地点の光の柱・目印
+    for (const w of map.warps) {
+      const h = this.getTerrainHeight(mapId, w.x, w.y);
+      const markerGeo = new THREE.BoxGeometry(w.w, 0.12, w.h);
+      const markerMat = new THREE.MeshBasicMaterial({ color: 0xffe484, transparent: true, opacity: 0.65 });
+      const marker = new THREE.Mesh(markerGeo, markerMat);
+      marker.position.set(w.x + w.w / 2, h + 0.06, w.y + w.h / 2);
+      this.worldGroup.add(marker);
+
+      const labelTex = this.createLabelTexture("▲ " + w.label, "rgba(60, 45, 15, 0.85)", "#ffe896");
+      const labelMat = new THREE.SpriteMaterial({ map: labelTex, transparent: true });
+      const labelSprite = new THREE.Sprite(labelMat);
+      labelSprite.scale.set(3.2, 0.6, 1);
+      labelSprite.position.set(w.x + w.w / 2, h + 1.1, w.y + w.h / 2);
+      this.worldGroup.add(labelSprite);
+    }
+
+    // 3. 建物（2.5D 立て看板ビルボード）
+    for (const b of map.buildings) {
+      const cx = b.x + b.w / 2;
+      const cz = b.y + b.h * 0.72;
+      const h = this.getTerrainHeight(mapId, Math.floor(cx), Math.floor(cz));
+
+      const sp = this.sprites.buildings[b.type];
+      const tex = this.createSpriteTexture(sp, b.roofColor);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.2,
+        side: THREE.DoubleSide
+      });
+
+      const bWidth = b.w * 1.15;
+      const bHeight = b.h * 1.35;
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(bWidth, bHeight), mat);
+      plane.position.set(cx, h + bHeight / 2 - 0.05, cz);
+      plane.rotation.x = -0.22; // カメラに向けて少し傾けるHD-2D風角度
+      this.worldGroup.add(plane);
+
+      // 建物名プレート
+      const labelTex = this.createLabelTexture(b.name);
+      const labelSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex, transparent: true }));
+      labelSprite.scale.set(3.0, 0.56, 1);
+      labelSprite.position.set(cx, h + bHeight + 0.35, cz);
+      this.worldGroup.add(labelSprite);
+    }
+
+    // 4. 村人NPC（2.5D ビルボード）
+    for (const npc of NPCS_DB) {
+      if (npc.map !== mapId) continue;
+      const nx = npc.x + 0.5;
+      const nz = npc.y + 0.5;
+      const h = this.getTerrainHeight(mapId, npc.x, npc.y);
+
+      const sp = this.sprites.chars[npc.id];
+      const tex = this.createSpriteTexture(sp, npc.color);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.2,
+        side: THREE.DoubleSide
+      });
+
+      const group = new THREE.Group();
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), mat);
+      mesh.position.y = 0.72;
+      mesh.rotation.x = -0.28;
+      group.add(mesh);
+
+      const labelTex = this.createLabelTexture(npc.name, "rgba(18, 22, 20, 0.75)", "#fff8dc");
+      const labelSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex, transparent: true }));
+      labelSprite.scale.set(2.4, 0.45, 1);
+      labelSprite.position.y = 1.68;
+      group.add(labelSprite);
+
+      group.position.set(nx, h, nz);
+      this.worldGroup.add(group);
+      this.npcMeshes[npc.id] = group;
+    }
+
+    // 5. 主人公メッシュ
+    const pTex = this.createSpriteTexture(this.sprites.chars.player, "#3c7dd9");
+    const pMat = new THREE.MeshBasicMaterial({
+      map: pTex,
+      transparent: true,
+      alphaTest: 0.2,
+      side: THREE.DoubleSide
+    });
+    const pGroup = new THREE.Group();
+    const pPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), pMat);
+    pPlane.position.y = 0.72;
+    pPlane.rotation.x = -0.28;
+    pGroup.add(pPlane);
+
+    // 足元の丸影
+    const shadowGeo = new THREE.CircleGeometry(0.36, 16);
+    const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 });
+    const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.02;
+    pGroup.add(shadow);
+
+    this.worldGroup.add(pGroup);
+    this.playerMesh = pGroup;
+    this.playerPlane = pPlane;
+    this.currentRenderedMap = mapId;
+  },
+
+  addPineTree(x, y, z) {
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.16, 0.7, 6),
+      new THREE.MeshLambertMaterial({ color: 0x4a321f })
+    );
+    trunk.position.y = 0.35;
+    tree.add(trunk);
+
+    const leavesMat = new THREE.MeshLambertMaterial({ color: 0x223b26 });
+    const cone1 = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.3, 6), leavesMat);
+    cone1.position.y = 1.25;
+    tree.add(cone1);
+
+    const cone2 = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.0, 6), leavesMat);
+    cone2.position.y = 1.95;
+    tree.add(cone2);
+
+    tree.position.set(x, y, z);
+    this.worldGroup.add(tree);
+  },
+
   warpTo(mapId, tileX, tileY) {
     GameState.mapId = mapId;
     this.player.x = tileX * GAME_CONFIG.TILE_SIZE;
     this.player.y = tileY * GAME_CONFIG.TILE_SIZE;
+    this.currentRenderedMap = null;
     UI.updateHUD();
   },
 
@@ -148,7 +440,7 @@ const Engine = {
       if (!this.checkCollision(nextX, this.player.y)) this.player.x = nextX;
       if (!this.checkCollision(this.player.x, nextY)) this.player.y = nextY;
 
-      this.player.step += canDash ? 0.22 : 0.14;
+      this.player.step += canDash ? 0.24 : 0.15;
       this.checkWarps();
     }
   },
@@ -230,160 +522,68 @@ const Engine = {
   },
 
   render() {
-    if (!GameState.isPlaying) return;
-    const ctx = this.ctx;
-    const map = this.getCurrentMap();
+    if (!GameState.isPlaying || !this.renderer) return;
+
+    if (this.currentRenderedMap !== GameState.mapId) {
+      this.build3DWorld(GameState.mapId);
+    }
+
     const ts = GAME_CONFIG.TILE_SIZE;
-    const scale = 2;
+    const wx = (this.player.x + this.player.w / 2) / ts;
+    const wz = (this.player.y + this.player.h / 2) / ts;
+    const wy = this.getTerrainHeight(GameState.mapId, Math.floor(wx), Math.floor(wz));
 
-    ctx.fillStyle = "#161b18";
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.scale(scale, scale);
-
-    const viewW = this.canvas.width / scale;
-    const viewH = this.canvas.height / scale;
-    let camX = this.player.x - viewW / 2 + this.player.w / 2;
-    let camY = this.player.y - viewH / 2 + this.player.h / 2;
-    camX = Math.max(0, Math.min(camX, map.width * ts - viewW));
-    camY = Math.max(0, Math.min(camY, map.height * ts - viewH));
-
-    ctx.translate(-Math.floor(camX), -Math.floor(camY));
-
-    // 地面
-    ctx.fillStyle = map.groundColor;
-    ctx.fillRect(0, 0, map.width * ts, map.height * ts);
-
-    // 草テクスチャ
-    ctx.fillStyle = "rgba(0,0,0,0.09)";
-    for (let y = 0; y < map.height; y++) {
-      for (let x = 0; x < map.width; x++) {
-        if ((x + y) % 2 === 0) {
-          ctx.fillRect(x * ts + 4, y * ts + 6, 4, 2);
-          ctx.fillRect(x * ts + 18, y * ts + 20, 4, 2);
-        }
+    // 主人公の位置と歩行バウンド更新
+    if (this.playerMesh) {
+      this.playerMesh.position.set(wx, wy, wz);
+      if (this.playerPlane) {
+        this.playerPlane.position.y = 0.72 + Math.abs(Math.sin(this.player.step)) * 0.1;
+        this.playerPlane.scale.x = this.player.dir === "left" ? -1 : 1;
       }
     }
 
-    // 土道
-    ctx.fillStyle = map.pathColor;
-    if (map.id === "village") {
-      ctx.fillRect(4 * ts, 8 * ts, 28 * ts, 2 * ts);
-      ctx.fillRect(17 * ts, 1 * ts, 2 * ts, 18 * ts);
-      ctx.fillRect(4 * ts, 16 * ts, 24 * ts, 2 * ts);
-    } else {
-      ctx.fillRect(11 * ts, 5 * ts, 3 * ts, 15 * ts);
-    }
-
-    // ワープ目印
-    for (const w of map.warps) {
-      ctx.fillStyle = "rgba(255, 230, 140, 0.38)";
-      ctx.fillRect(w.x * ts, w.y * ts, w.w * ts, w.h * ts);
-      ctx.fillStyle = "#fff3c4";
-      ctx.font = "9px sans-serif";
-      ctx.fillText("▲ " + w.label, w.x * ts - 16, w.y * ts + 14);
-    }
-
-    // 建物描画（スプライトシートがあれば画像、無ければ仮描画）
-    for (const b of map.buildings) {
-      const bx = b.x * ts;
-      const by = b.y * ts;
-      const bw = b.w * ts;
-      const bh = b.h * ts;
-
-      const sp = this.sprites.buildings[b.type];
-      const sheet = sp ? this.assets[sp.sheet] : null;
-
-      if (sheet) {
-        ctx.drawImage(
-          sheet,
-          sheet.width * sp.rx,
-          sheet.height * sp.ry,
-          sheet.width * sp.rw,
-          sheet.height * sp.rh,
-          bx - 6,
-          by - 14,
-          bw + 12,
-          bh + 14
-        );
-      } else {
-        ctx.fillStyle = "rgba(0,0,0,0.28)";
-        ctx.fillRect(bx + 4, by + bh - 4, bw, 8);
-        ctx.fillStyle = "#e6dcc8";
-        ctx.fillRect(bx + 4, by + bh * 0.45, bw - 8, bh * 0.55);
-        ctx.fillStyle = b.roofColor;
-        ctx.fillRect(bx, by, bw, bh * 0.5);
-        ctx.fillStyle = "#4a3325";
-        ctx.fillRect(bx + bw / 2 - 8, by + bh - 20, 16, 20);
-      }
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "9px sans-serif";
-      ctx.fillText(b.name, bx + 2, by - 16);
-    }
-
-    // NPC描画
-    for (const npc of NPCS_DB) {
-      if (npc.map !== map.id) continue;
-      this.drawCharSprite(ctx, npc.id, npc.x * ts + 2, npc.y * ts - 4, npc.color, 0);
-      ctx.fillStyle = "#fff8dc";
-      ctx.font = "8px sans-serif";
-      ctx.fillText(npc.name, npc.x * ts - 4, npc.y * ts - 8);
-    }
-
-    // プレイヤー描画
-    this.drawCharSprite(
-      ctx,
-      "player",
-      this.player.x - 3,
-      this.player.y - 10,
-      "#3c7dd9",
-      Math.sin(this.player.step) * 2
-    );
-
-    ctx.restore();
-
-    // 時間帯フィルター
+    // 時間帯ごとの光と霧の演出
     const timeSlot = GAME_CONFIG.TIME_SLOTS[GameState.timeIndex];
-    if (timeSlot === "夕") {
-      ctx.fillStyle = "rgba(210, 95, 40, 0.24)";
-      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    } else if (timeSlot === "夜") {
-      ctx.fillStyle = "rgba(12, 18, 42, 0.52)";
-      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    }
-  },
-
-  drawCharSprite(ctx, spriteKey, x, y, fallbackColor, bobY) {
-    const sp = this.sprites.chars[spriteKey];
-    const sheet = sp ? this.assets[sp.sheet] : null;
-    const py = Math.floor(y + bobY);
-
-    // 足元の影
-    ctx.fillStyle = "rgba(0,0,0,0.32)";
-    ctx.fillRect(x + 6, y + 28, 16, 4);
-
-    if (sheet) {
-      ctx.drawImage(
-        sheet,
-        sheet.width * sp.rx,
-        sheet.height * sp.ry,
-        sheet.width * sp.rw,
-        sheet.height * sp.rh,
-        x,
-        py,
-        28,
-        34
-      );
+    if (timeSlot === "朝") {
+      this.scene.background.setHex(0x8fa89e);
+      this.scene.fog.color.setHex(0x8fa89e);
+      this.ambientLight.color.setHex(0xffffff);
+      this.ambientLight.intensity = 0.75;
+      this.dirLight.color.setHex(0xfff5e4);
+      this.dirLight.intensity = 0.85;
+    } else if (timeSlot === "昼") {
+      this.scene.background.setHex(0x9ec4cf);
+      this.scene.fog.color.setHex(0x9ec4cf);
+      this.ambientLight.color.setHex(0xffffff);
+      this.ambientLight.intensity = 0.85;
+      this.dirLight.color.setHex(0xffffff);
+      this.dirLight.intensity = 0.95;
+    } else if (timeSlot === "夕") {
+      this.scene.background.setHex(0xb86646);
+      this.scene.fog.color.setHex(0xb86646);
+      this.ambientLight.color.setHex(0xffb088);
+      this.ambientLight.intensity = 0.68;
+      this.dirLight.color.setHex(0xff7733);
+      this.dirLight.intensity = 0.9;
     } else {
-      ctx.fillStyle = "#241d1a";
-      ctx.fillRect(x + 7, py + 8, 14, 7);
-      ctx.fillStyle = "#f2cfb6";
-      ctx.fillRect(x + 8, py + 13, 12, 7);
-      ctx.fillStyle = fallbackColor;
-      ctx.fillRect(x + 7, py + 20, 14, 8);
+      // 夜
+      this.scene.background.setHex(0x162038);
+      this.scene.fog.color.setHex(0x162038);
+      this.ambientLight.color.setHex(0x556b9c);
+      this.ambientLight.intensity = 0.55;
+      this.dirLight.color.setHex(0x7c98d6);
+      this.dirLight.intensity = 0.45;
     }
+
+    // HD-2D風の斜め見下ろし追従カメラ
+    const targetCamX = wx;
+    const targetCamY = wy + 8.5;
+    const targetCamZ = wz + 10.5;
+    this.camera.position.x += (targetCamX - this.camera.position.x) * 0.14;
+    this.camera.position.y += (targetCamY - this.camera.position.y) * 0.14;
+    this.camera.position.z += (targetCamZ - this.camera.position.z) * 0.14;
+    this.camera.lookAt(wx, wy + 0.6, wz - 0.8);
+
+    this.renderer.render(this.scene, this.camera);
   }
 };
