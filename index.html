@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>三十一日目の告発 - 狭霧村</title>
+  <title>三十一日目の告発</title>
   <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-
   <!-- タイトル画面 -->
-  <div id="title-screen" class="screen">
-    <div class="title-bg" id="title-bg"></div>
+  <div id="title-screen" class="screen active">
+    <div id="title-bg"></div>
     <div class="title-overlay">
-      <p class="title-sub">― 逃げ場のない山村の、最後のひと月 ―</p>
-      <h1 class="title-logo">三十一日目の告発</h1>
-      <div class="title-menu">
+      <p class="subtitle">― 逃げ場のない山村の、最後のひと月 ―</p>
+      <h1 class="game-title">三十一日目の告発</h1>
+      <div class="menu-buttons">
         <button id="btn-new-game" class="menu-btn">はじめから</button>
         <button id="btn-continue" class="menu-btn">つづきから</button>
-        <button id="btn-how-to" class="menu-btn">操作説明</button>
+        <button id="btn-controls" class="menu-btn">操作説明</button>
       </div>
     </div>
   </div>
@@ -26,28 +26,27 @@
   <div id="name-modal" class="modal hidden">
     <div class="modal-box">
       <h2>主人公の名前</h2>
-      <p class="small-note">祖父の遺品整理のため、狭霧村を訪れたあなたの名前を入力してください。</p>
-      <input type="text" id="input-player-name" value="蒼井 湊" maxlength="12" />
+      <p>狭霧村へやってきた青年の名前を入力してください。</p>
+      <input type="text" id="player-name-input" value="蒼井 湊" maxlength="10" />
       <div class="modal-actions">
-        <button id="btn-name-cancel" class="sub-btn">戻る</button>
-        <button id="btn-name-confirm" class="primary-btn">この名前で始める</button>
+        <button id="btn-start-confirm" class="action-btn primary">この名前で始める</button>
+        <button id="btn-name-cancel" class="action-btn">もどる</button>
       </div>
     </div>
   </div>
 
   <!-- 操作説明モーダル -->
-  <div id="howto-modal" class="modal hidden">
+  <div id="controls-modal" class="modal hidden">
     <div class="modal-box">
-      <h2>操作方法</h2>
-      <ul class="howto-list">
-        <li><strong>移動：</strong>WASD / 矢印キー / 画面左下の十字キー</li>
-        <li><strong>ダッシュ：</strong>Shiftキー押しっぱなし（体力を消費）</li>
-        <li><strong>話す・調べる：</strong>E / Space / 画面右下の「調べる」ボタン</li>
-        <li><strong>推理手帳：</strong>Tabキー / 画面上の「手帳」ボタン</li>
-        <li><strong>デバッグ：</strong>Shift + P / 画面右上の「🛠️ デバッグ」</li>
+      <h2>操作説明</h2>
+      <ul class="help-list">
+        <li><strong>移動：</strong> 画面左下の十字キー / WASD・矢印キー</li>
+        <li><strong>ダッシュ：</strong> 「ダッシュ」長押し / Shiftキー（体力を消費）</li>
+        <li><strong>調べる・話す：</strong> 「調べる」ボタン / Enter・Spaceキー</li>
+        <li><strong>時間経過・休息：</strong> 祖父の家の前で「調べる」</li>
       </ul>
       <div class="modal-actions">
-        <button id="btn-howto-close" class="primary-btn">閉じる</button>
+        <button id="btn-controls-close" class="action-btn primary">とじる</button>
       </div>
     </div>
   </div>
@@ -57,14 +56,10 @@
     <canvas id="game-canvas"></canvas>
 
     <!-- 上部HUD -->
-    <div id="hud">
+    <div id="hud-top">
       <div class="hud-left">
-        <div class="hud-row">
-          <span id="hud-day">1日目</span>
-          <span id="hud-time">朝</span>
-          <span id="hud-area">狭霧村・麓</span>
-        </div>
-        <div class="hud-row stamina-wrap">
+        <div id="hud-date">1日目 朝 狭霧村・麓</div>
+        <div class="stamina-wrap">
           <span>体力</span>
           <div class="stamina-bar">
             <div id="stamina-fill"></div>
@@ -74,88 +69,60 @@
       </div>
       <div class="hud-right">
         <button id="btn-notebook" class="hud-btn">📓 手帳</button>
-        <button id="btn-save-menu" class="hud-btn">💾 セーブ</button>
+        <button id="btn-save" class="hud-btn">💾 セーブ</button>
         <button id="btn-debug" class="hud-btn">🛠️ デバッグ</button>
       </div>
     </div>
 
-    <!-- iPad/タッチ向け簡易操作パッド -->
-    <div id="touch-controls">
-      <div class="dpad">
-        <button class="pad-btn up" data-dir="up">▲</button>
-        <div class="dpad-mid">
-          <button class="pad-btn left" data-dir="left">◀</button>
-          <button class="pad-btn down" data-dir="down">▼</button>
-          <button class="pad-btn right" data-dir="right">▶</button>
-        </div>
-      </div>
-      <div class="action-pads">
-        <button id="btn-touch-dash" class="act-btn">ダッシュ</button>
-        <button id="btn-touch-interact" class="act-btn primary">調べる</button>
-      </div>
-    </div>
-
-    <!-- 会話ウィンドウ -->
+    <!-- 会話・イベントウィンドウ -->
     <div id="dialogue-box" class="hidden">
       <div id="dialogue-speaker"></div>
       <div id="dialogue-text"></div>
-      <div class="dialogue-next">▼ タップ / Space / E で次へ</div>
+      <div id="dialogue-choices"></div>
+      <button id="btn-dialogue-next" class="dialogue-next">▼ 次へ</button>
     </div>
 
-    <!-- 推理手帳モーダル -->
+    <!-- 手帳（証言・証拠メモ）モーダル -->
     <div id="notebook-modal" class="modal hidden">
-      <div class="modal-box wide">
-        <div class="modal-header">
-          <h2>📓 推理手帳</h2>
-          <button id="btn-notebook-close" class="sub-btn">閉じる</button>
-        </div>
-        <div class="tab-bar">
-          <button class="tab-btn active" data-tab="items">持ち物・食べ物</button>
-          <button class="tab-btn" data-tab="clues">証拠・メモ</button>
-          <button class="tab-btn" data-tab="npcs">村人名簿</button>
-          <button class="tab-btn danger" data-tab="accuse">告発する</button>
-        </div>
-        <div id="notebook-content" class="tab-content"></div>
-      </div>
-    </div>
-
-    <!-- セーブ＆ロードモーダル -->
-    <div id="save-modal" class="modal hidden">
-      <div class="modal-box">
-        <div class="modal-header">
-          <h2 id="save-modal-title">セーブ / ロード</h2>
-          <button id="btn-save-close" class="sub-btn">閉じる</button>
-        </div>
-        <div id="save-slots"></div>
-      </div>
-    </div>
-
-    <!-- デバッグパネル -->
-    <div id="debug-panel" class="hidden">
-      <div class="debug-header">
-        <strong>🛠️ デバッグ [Shift+P]</strong>
-        <button id="btn-debug-close">×</button>
-      </div>
-      <div class="debug-grid">
-        <button id="dbg-next-time">時間帯を進める</button>
-        <button id="dbg-next-day">次の日へ (+1日)</button>
-        <button id="dbg-day-10">10日目(橋崩落)へ</button>
-        <button id="dbg-day-31">31日目(告発日)へ</button>
-        <button id="dbg-heal">体力全回復</button>
-        <button id="dbg-add-clue">テスト証拠を追加</button>
-        <button id="dbg-warp-village">村へ移動</button>
-        <button id="dbg-warp-mountain">裏山へ移動</button>
-      </div>
-    </div>
-
-    <!-- エンディング画面 -->
-    <div id="ending-screen" class="modal hidden">
-      <div class="modal-box">
-        <h2 id="ending-title">エンディング</h2>
-        <p id="ending-text"></p>
+      <div class="modal-box large">
+        <h2>捜査手帳</h2>
+        <p id="notebook-player">記録者：蒼井 湊</p>
+        <div id="notebook-list" class="notebook-list"></div>
         <div class="modal-actions">
-          <button id="btn-back-title" class="primary-btn">タイトルへ戻る</button>
+          <button id="btn-notebook-close" class="action-btn primary">とじる</button>
         </div>
+      </div>
+    </div>
+
+    <!-- デバッグメニューモーダル -->
+    <div id="debug-modal" class="modal hidden">
+      <div class="modal-box">
+        <h2>🛠️ デバッグメニュー</h2>
+        <div class="debug-grid">
+          <button class="debug-btn" data-debug="day10">10日目へ（橋崩落発生）</button>
+          <button class="debug-btn" data-debug="day30">30日目へ（告発前夜）</button>
+          <button class="debug-btn" data-debug="next_time">時間帯を1つ進める</button>
+          <button class="debug-btn" data-debug="full_stamina">体力を全回復</button>
+          <button class="debug-btn" data-debug="goto_mountain">裏山・中腹へワープ</button>
+          <button class="debug-btn" data-debug="goto_village">狭霧村・麓へワープ</button>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-debug-close" class="action-btn primary">とじる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- タッチ操作コントローラー -->
+    <div id="touch-controls">
+      <div class="dpad">
+        <button class="dpad-btn up" data-dir="up">▲</button>
+        <button class="dpad-btn left" data-dir="left">◀</button>
+        <button class="dpad-btn down" data-dir="down">▼</button>
+        <button class="dpad-btn right" data-dir="right">▶</button>
+      </div>
+      <div class="action-pad">
+        <button id="btn-touch-dash" class="pad-btn dash">ダッシュ</button>
+        <button id="btn-touch-interact" class="pad-btn interact">調べる</button>
       </div>
     </div>
   </div>
